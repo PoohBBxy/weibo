@@ -1,0 +1,332 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,shrink-to-fit=no">
+  <title>任务管理 - 数据采集</title>
+  <link rel="stylesheet" href="/static/css/backend-plugin.min.css">
+  <link rel="stylesheet" href="/static/css/backend.css">
+  <link rel="stylesheet" href="https://unpkg.com/element-plus/dist/index.css" />
+  <link rel="stylesheet" href="https://unpkg.com/element-plus/theme-chalk/dark/css-vars.css" />
+  <style>
+    .w-100 { width: 100%; }
+    .ml-2 { margin-left: 8px; }
+    .pb-2 { padding-bottom: 8px; }
+    .filter-bar { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+  </style>
+</head>
+<body>
+<div id="loading"><div id="loading-center"></div></div>
+<div class="wrapper">
+  {% include 'components/sidebar.html' %}
+  <div class="iq-top-navbar"><div class="iq-navbar-custom">{% include 'components/top_navbar.html' %}</div></div>
+  <div class="content-page">
+    <div class="container-fluid">
+      <div class="row"><div class="col-lg-12"><div class="d-flex flex-wrap align-items-center justify-content-between mb-4"><div><h4 class="mb-3">爬虫任务管理</h4></div></div></div></div>
+      <div id="spider-task-app">
+        <el-card class="mb-3">
+          <template #header><h5 class="mb-0">新建任务</h5></template>
+          <el-form label-position="top" @submit.prevent>
+            <el-row :gutter="20">
+              <el-col :md="8" :sm="24">
+                <el-form-item label="任务名称">
+                  <el-input v-model="form.title" placeholder="可选, 默认为 '用户名+时间'" />
+                </el-form-item>
+              </el-col>
+              <el-col :md="8" :sm="12">
+                <el-form-item label="每类页数">
+                  <el-input-number v-model="form.global.per_category_pages" :min="1" :step="1" />
+                </el-form-item>
+              </el-col>
+              <el-col :md="8" :sm="12">
+                <el-form-item label="每文评论数上限">
+                  <el-input-number v-model="form.global.per_article_comments" :min="1" :step="20" />
+                </el-form-item>
+              </el-col>
+            </el-row>
+
+            <el-row :gutter="20">
+              <el-col :md="8" :sm="12">
+                <el-form-item label="评论并发数">
+                  <el-input-number v-model="form.global.comments_max_workers" :min="1" :max="20" :step="1" />
+                </el-form-item>
+              </el-col>
+              <el-col :md="8" :sm="12">
+                <el-form-item>
+                  <template #label>
+                    请求速率 (RPM)
+                    <el-tooltip
+                      effect="dark"
+                      content="每分钟最多请求次数（跨线程总计）。例如 12 表示约每 5 秒 1 次请求（60/12）。数值越小速度越慢、越安全。"
+                      placement="top"
+                    >
+                      <span style="cursor: help; color: var(--el-color-warning); margin-left: 4px; font-weight: 600;">?</span>
+                    </el-tooltip>
+                  </template>
+                  <el-input-number v-model="form.global.comments_rpm" :min="1" :max="360" :step="1" />
+                </el-form-item>
+              </el-col>
+            </el-row>
+
+            <el-form-item label="请求头 (Headers)">
+              <el-row :gutter="10" class="w-100">
+                  <el-col :span="24" class="pb-2"><el-input v-model="form.headers['Cookie']" placeholder="Cookie"></el-input></el-col>
+                  <el-col :md="12" :sm="24" class="pb-2"><el-input v-model="form.headers['Referer']" placeholder="Referer"></el-input></el-col>
+                  <el-col :md="12" :sm="24" class="pb-2"><el-input v-model="form.headers['User-Agent']" placeholder="User-Agent"></el-input></el-col>
+                  <el-col :md="12" :sm="24" class="pb-2"><el-input v-model="form.headers['X-Requested-With']" placeholder="X-Requested-With"></el-input></el-col>
+                  <el-col :md="12" :sm="24" class="pb-2"><el-input v-model="form.headers['X-XSRF-TOKEN']" placeholder="X-XSRF-TOKEN"></el-input></el-col>
+              </el-row>
+            </el-form-item>
+
+            <div>
+              <el-button @click="loadDefaults" :loading="loading.defaults">加载默认配置</el-button>
+              <el-button type="success" @click="createTask" :loading="loading.creating" class="ml-2">创建任务</el-button>
+            </div>
+          </el-form>
+        </el-card>
+
+        <el-card>
+          <template #header><h5 class="mb-0">任务列表</h5></template>
+          <div class="mb-3 filter-bar">
+            <el-select v-model="filters.status" placeholder="状态" style="width:140px" @change="fetchTasks" clearable>
+              <el-option label="全部状态" value=""></el-option>
+              <el-option label="未开始" value="pending"></el-option>
+              <el-option label="已开始" value="running"></el-option>
+              <el-option label="已完成" value="completed"></el-option>
+              <el-option label="已失败" value="failed"></el-option>
+              <el-option label="已取消" value="cancelled"></el-option>
+            </el-select>
+            <el-input v-model="filters.initiator" placeholder="发起人" style="width:160px" clearable @change="fetchTasks" />
+            <el-input v-model="filters.title" placeholder="任务名称" style="width:200px" clearable @change="fetchTasks" />
+            <el-date-picker
+                v-model="filters.created_at_range"
+                type="datetimerange"
+                range-separator="至"
+                start-placeholder="创建开始时间"
+                end-placeholder="创建结束时间"
+                @change="fetchTasks"
+                style="width: 380px;"
+            />
+            <el-button @click="fetchTasks" :loading="loading.tasks">查询 / 刷新</el-button>
+          </div>
+          <el-table :data="tasks" v-loading="loading.tasks" style="width: 100%">
+            <template #empty><el-empty description="暂无任务" /></template>
+            <el-table-column label="ID" width="80">
+                <template #default="scope">[[ scope.row.id ]]</template>
+            </el-table-column>
+            <el-table-column label="任务名称" min-width="220">
+                <template #default="scope">[[ scope.row.title ]]</template>
+            </el-table-column>
+            <el-table-column label="发起人" width="120">
+                <template #default="scope">[[ scope.row.initiator ]]</template>
+            </el-table-column>
+            <el-table-column label="状态" width="200">
+              <template #default="scope">
+                <el-tag :type="statusTag(scope.row.status)" disable-transitions>
+                  [[ statusText(scope.row.status) ]]
+                  [[ scope.row.status === 'running' && scope.row.active === false ? '（离线）' : '' ]]
+                  [[ scope.row.status === 'running' && scope.row.active && scope.row.paused ? '（已暂停）' : '' ]]
+                </el-tag>
+              </template>
+            </el-table-column>
+            <el-table-column label="进度(文/评)" width="180">
+              <template #default="scope">[[ scope.row.done_articles ]] / [[ scope.row.target_articles ]] | [[ scope.row.done_comments ]] / [[ scope.row.target_comments ]]</template>
+            </el-table-column>
+            <el-table-column label="创建时间" width="160">
+                <template #default="scope">[[ scope.row.created_at ]]</template>
+            </el-table-column>
+            <el-table-column label="开始时间" width="160">
+                <template #default="scope">[[ scope.row.started_at ]]</template>
+            </el-table-column>
+            <el-table-column label="结束时间" width="160">
+                <template #default="scope">[[ scope.row.finished_at ]]</template>
+            </el-table-column>
+            <el-table-column label="操作" width="400" fixed="right" align="center">
+              <template #default="scope">
+                <el-button size="small" type="primary" link @click="startTask(scope.row)" :disabled="scope.row.status!=='pending' || isTaskRunning">开始</el-button>
+                <el-button size="small" type="warning" link @click="cancelTask(scope.row)" :disabled="scope.row.status !== 'running'">终止</el-button>
+                <el-button size="small" type="info" link @click="pauseTask(scope.row)" :disabled="scope.row.status !== 'running' || !scope.row.active || scope.row.paused">暂停</el-button>
+                <el-button size="small" type="success" link @click="resumeTask(scope.row)" :disabled="scope.row.status !== 'running' || !scope.row.active || !scope.row.paused">继续</el-button>
+                <el-button size="small" link @click="openProgress(scope.row)">进度</el-button>
+                <el-button size="small" link @click="openLogs(scope.row)">日志</el-button>
+                <el-button size="small" link @click="openConfig(scope.row)">配置</el-button>
+                <el-button size="small" type="primary" link @click="importTask(scope.row)" :disabled="scope.row.status !== 'completed'">写入数据库</el-button>
+                <el-button size="small" type="danger" link @click="deleteTask(scope.row)" :disabled="scope.row.status === 'running'">删除</el-button>
+              </template>
+            </el-table-column>
+          </el-table>
+          <el-pagination class="mt-3 justify-content-end" v-model:current-page="pagination.page" :page-size="pagination.limit" :total="pagination.total" layout="total, prev, pager, next" @current-change="(p)=>{pagination.page=p; fetchTasks()}" />
+        </el-card>
+
+        <el-dialog v-model="dialogs.progress.visible" title="实时进度" width="520px">
+          <div>
+            <div style="margin-bottom:10px; display:flex; justify-content:space-between; align-items:center;">
+              <span>文章进度</span>
+              <small>[[ dialogs.progress.data.done_articles ]] / [[ dialogs.progress.data.target_articles ]]</small>
+            </div>
+            <el-progress :percentage="Math.min(100, Math.round((dialogs.progress.data.done_articles / Math.max(1, dialogs.progress.data.target_articles)) * 100))" :text-inside="true" :stroke-width="16" />
+          </div>
+          <div style="margin-top:16px;">
+            <div style="margin-bottom:10px; display:flex; justify-content:space-between; align-items:center;">
+              <span>评论进度</span>
+              <small>[[ dialogs.progress.data.done_comments ]] / [[ dialogs.progress.data.target_comments ]]</small>
+            </div>
+            <el-progress :percentage="Math.min(100, Math.round((dialogs.progress.data.done_comments / Math.max(1, dialogs.progress.data.target_comments)) * 100))" :text-inside="true" :stroke-width="16" status="success" />
+          </div>
+          <div style="margin-top:10px; opacity:.7;">实时刷新：当任务处于运行中时自动更新。</div>
+        </el-dialog>
+
+        <el-dialog v-model="dialogs.logs.visible" title="运行日志" width="980px" class="logs-dialog">
+          <div class="mb-2" style="display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap;">
+            <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+              <el-select v-model="dialogs.logs.level" placeholder="级别" clearable style="width:120px" @change="()=>{dialogs.logs.pagination.page=1; fetchLogs();}">
+                <el-option label="全部" value=""></el-option>
+                <el-option label="INFO" value="INFO"></el-option>
+                <el-option label="WARN" value="WARN"></el-option>
+                <el-option label="ERROR" value="ERROR"></el-option>
+              </el-select>
+              <el-input
+                  v-model="dialogs.logs.q"
+                  placeholder="搜索日志内容"
+                  clearable
+                  style="width:220px"
+                  @keyup.enter="()=>{dialogs.logs.pagination.page=1; fetchLogs();}"
+                  @clear="()=>{dialogs.logs.pagination.page=1; fetchLogs();}"
+              />
+              <el-date-picker
+                  v-model="dialogs.logs.ts_range"
+                  type="datetimerange"
+                  value-format="YYYY-MM-DD HH:mm:ss"
+                  range-separator="至"
+                  start-placeholder="开始时间"
+                  end-placeholder="结束时间"
+                  style="width:360px"
+                  clearable
+                  class="logs-range-picker"
+                  popper-class="logs-daterange-popper"
+                  @change="()=>{dialogs.logs.pagination.page=1; fetchLogs();}"
+                  @clear="()=>{dialogs.logs.pagination.page=1; fetchLogs();}"
+                />
+              <el-button size="small" @click="()=>{dialogs.logs.pagination.page=1; fetchLogs();}">查询</el-button>
+            </div>
+            {# <small style="opacity:.7;">日志自动刷新（打开时）</small> #}
+          </div>
+          <el-table :data="dialogs.logs.data" v-loading="dialogs.logs.loading" height="420px">
+            <template #empty><el-empty description="暂无日志" /></template>
+            <el-table-column label="时间" width="160">
+                <template #default="scope">[[ scope.row.ts ]]</template>
+            </el-table-column>
+            <el-table-column label="级别" width="100">
+                <template #default="scope">
+                    <el-tag :type="scope.row.level === 'ERROR' ? 'danger' : (scope.row.level === 'WARN' ? 'warning' : 'info')" size="small" disable-transitions>[[ scope.row.level ]]</el-tag>
+                </template>
+            </el-table-column>
+            <el-table-column label="子任务ID" width="100">
+                <template #default="scope">[[ scope.row.item_id ]]</template>
+            </el-table-column>
+            <el-table-column label="内容" min-width="300">
+                <template #default="scope">[[ scope.row.message ]]</template>
+            </el-table-column>
+          </el-table>
+          <div class="mt-2" style="display:flex;justify-content:flex-end;">
+            <el-pagination
+                v-model:current-page="dialogs.logs.pagination.page"
+                :page-size="dialogs.logs.pagination.limit"
+                :total="dialogs.logs.pagination.total"
+                layout="total, prev, pager, next"
+                @current-change="(p)=>{dialogs.logs.pagination.page=p; fetchLogs();}"
+            />
+          </div>
+        </el-dialog>
+
+        <el-dialog v-model="dialogs.config.visible" title="任务配置" width="720px">
+          <div v-loading="dialogs.config.loading">
+            <template v-if="dialogs.config.status === 'running' && !dialogs.config.paused">
+              <el-alert type="info" :closable="false" title="任务运行中，配置仅供查看。如需调整参数请先暂停任务。" style="margin-bottom:12px;" />
+            </template>
+            <template v-else-if="dialogs.config.status === 'running' && dialogs.config.paused">
+              <el-alert type="warning" :closable="false" title="任务已暂停，可调整并发与速率参数，保存后再恢复任务。" style="margin-bottom:12px;" />
+            </template>
+            <el-tabs v-model="dialogs.config.activeTab">
+              <el-tab-pane label="Headers" name="headers">
+                <el-form :model="dialogs.config.form" label-width="140px" size="small">
+                  <el-form-item label="Cookie">
+                    <el-input type="textarea" :rows="2" v-model="dialogs.config.form.headers['Cookie']" placeholder="必填：请粘贴有效 Cookie" :disabled="!dialogs.config.allowHeadersEdit" />
+                  </el-form-item>
+                  <el-form-item label="Referer">
+                    <el-input v-model="dialogs.config.form.headers['Referer']" placeholder="必填" :disabled="!dialogs.config.allowHeadersEdit" />
+                  </el-form-item>
+                  <el-form-item label="User-Agent">
+                    <el-input v-model="dialogs.config.form.headers['User-Agent']" placeholder="必填" :disabled="!dialogs.config.allowHeadersEdit" />
+                  </el-form-item>
+                  <el-form-item label="X-Requested-With">
+                    <el-input v-model="dialogs.config.form.headers['X-Requested-With']" placeholder="必填" :disabled="!dialogs.config.allowHeadersEdit" />
+                  </el-form-item>
+                  <el-form-item label="X-XSRF-TOKEN">
+                    <el-input v-model="dialogs.config.form.headers['X-XSRF-TOKEN']" placeholder="必填" :disabled="!dialogs.config.allowHeadersEdit" />
+                  </el-form-item>
+                </el-form>
+              </el-tab-pane>
+              <el-tab-pane label="全局参数" name="global">
+                <el-form :model="dialogs.config.form" label-width="160px" size="small">
+                  <el-form-item label="每类页数">
+                    <el-input-number v-model="dialogs.config.form.global.per_category_pages" :min="1" :disabled="dialogs.config.status !== 'pending'" />
+                  </el-form-item>
+                  <el-form-item label="每文评论数上限">
+                    <el-input-number v-model="dialogs.config.form.global.per_article_comments" :min="1" :step="10" :disabled="dialogs.config.status !== 'pending'" />
+                  </el-form-item>
+                  <el-form-item label="评论并发数">
+                    <el-input-number v-model="dialogs.config.form.global.comments_max_workers" :min="1" :max="20" :disabled="!dialogs.config.allowRuntimeEdit" />
+                  </el-form-item>
+                  <el-form-item label="请求速率 (RPM)">
+                    <el-input-number v-model="dialogs.config.form.global.comments_rpm" :min="1" :max="360" :disabled="!dialogs.config.allowRuntimeEdit" />
+                  </el-form-item>
+                  <el-form-item label="最小间隔 (秒)">
+                    <el-input-number v-model="dialogs.config.form.global.comments_delay_min" :min="0" :step="0.5" :disabled="!dialogs.config.allowRuntimeEdit" />
+                  </el-form-item>
+                  <el-form-item label="最大间隔 (秒)">
+                    <el-input-number v-model="dialogs.config.form.global.comments_delay_max" :min="0" :step="0.5" :disabled="!dialogs.config.allowRuntimeEdit" />
+                  </el-form-item>
+                </el-form>
+              </el-tab-pane>
+              <el-tab-pane label="原始JSON" name="raw">
+                <el-input type="textarea" :rows="14" :model-value="dialogs.config.raw" readonly />
+              </el-tab-pane>
+            </el-tabs>
+          </div>
+          <template #footer>
+            <div style="display:flex;justify-content:space-between;align-items:center;width:100%;">
+              <span style="opacity:0.75;">
+                [[ dialogs.config.status === 'pending' ? '保存后可立即生效。' : (dialogs.config.paused ? '保存后请继续任务以应用新参数。' : '只读模式，如需修改请先暂停任务。') ]]
+              </span>
+              <div>
+                <el-button @click="dialogs.config.visible = false">关闭</el-button>
+                <el-button type="primary" @click="saveConfig" :loading="dialogs.config.saving" :disabled="dialogs.config.loading || (!dialogs.config.allowHeadersEdit && !dialogs.config.allowRuntimeEdit)">
+                  保存
+                </el-button>
+              </div>
+            </div>
+          </template>
+        </el-dialog>
+      </div>
+    </div>
+  </div>
+</div>
+
+<style>
+    /* 提升日期时间选择器浮层层级，避免被表格遮挡 */
+    .logs-daterange-popper.el-picker__popper {
+        z-index: 5000 !important;
+    }
+    .logs-daterange-popper [placeholder]::before,
+    .logs-daterange-popper [placeholder]::after {
+        content: none !important;
+    }
+</style>
+
+<script src="/static/js/backend-bundle.min.js"></script><script src="/static/js/customizer.js"></script><script src="/static/js/sidebar.js"></script><script src="/static/js/app.js"></script>
+<script src="https://unpkg.com/vue@3/dist/vue.global.js"></script><script src="https://unpkg.com/element-plus/dist/index.full.js"></script><script src="https://unpkg.com//@element-plus/icons-vue"></script>
+<script type="module" src="/static/js/pages/manage_spider_tasks_vue.js"></script>
+<script type="module" src="/static/js/pages/dashboard.js"></script>
+</body>
+</html>

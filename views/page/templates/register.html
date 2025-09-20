@@ -1,0 +1,75 @@
+{% extends 'base_login.html' %}
+{% block title %}
+    注册
+{% endblock %}
+{% block content %}
+<div class="card-body">
+    <div class="auth-logo">
+       <img src="/static/picture/logo-dark.png" class="img-fluid rounded-normal light-logo" alt="logo">
+    </div>
+    <h3 class="mb-3 font-weight-bold text-center">新用户注册</h3>
+    <p class="text-center text-secondary mb-4">基于自然语言处理的话题情感分析与数据可视化系统</p>
+
+    <div class="mb-5">
+        <p class="line-around text-secondary mb-0">
+            <span class="line-around-1">请您正确地填写以下注册信息（带*的为必填项）</span>
+        </p>
+    </div>
+    <form method="POST" action="/user/register" id="register-form" novalidate>
+        <div class="row">
+            <div class="col-lg-12">
+                <div class="form-group">
+                    <label class="text-secondary">用户名*</label>
+                    <input class="form-control" name="username" type="text" placeholder="请输入您的用户名" value="{{ request_form.username or '' }}" required>
+                </div>
+            </div>
+
+            <div class="col-lg-12 mt-2">
+                <div class="form-group">
+                    <label class="text-secondary">昵称</label>
+                    <input class="form-control" name="nickname" type="text" placeholder="请输入您的昵称（可选）" value="{{ request_form.nickname or '' }}">
+                </div>
+            </div>
+
+            <div class="col-lg-12 mt-2">
+                <div class="form-group">
+                    <label class="text-secondary">电子邮箱*</label>
+                    <div class="input-group">
+                        <input class="form-control" id="email-input" name="email" type="email" placeholder="请输入您的电子邮箱" value="{{ request_form.email or '' }}" required>
+                        <div class="input-group-append">
+                            <button class="btn btn-outline-secondary" type="button" id="send-code-btn">发送验证码</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-lg-12 mt-2">
+                <div class="form-group">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <label class="text-secondary">密码*</label>
+                    </div>
+                    <input class="form-control" name="password" type="password" placeholder="请输入您的密码" required>
+                    <small class="form-text text-muted">至少 8 位，且必须包含字母和数字。</small>
+                </div>
+            </div>
+
+            <div class="col-lg-12 mt-2">
+                <div class="form-group">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <label class="text-secondary">确认密码*</label>
+                    </div>
+                    <input class="form-control" name="checkPassword" type="password" placeholder="请再次输入您的密码" required>
+                </div>
+            </div>
+
+        </div>
+        <button type="submit" class="btn btn-primary btn-block mt-2">注册</button>
+        <div class="col-lg-12 mt-3">
+            <p class="mb-0 text-center">已有账号? <a href="/user/login">立即登录</a></p>
+        </div>
+    </form>
+</div>
+
+<script src="/static/js/user_auth_handler.js" type="module"></script>
+
+{% endblock %}

@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+      <title>{% block title %}
+      	登录
+      {% endblock %}</title>
+      
+      <link rel="stylesheet" href="/static/css/backend-plugin.min.css">
+      <link rel="stylesheet" href="/static/css/backend.css">
+  </head>
+  <body class=" ">
+    <div id="loading">
+          <div id="loading-center">
+          </div>
+    </div>
+    <div class="wrapper">
+    <section class="login-content">
+         <div class="container h-100">
+            <div class="row align-items-center justify-content-center h-100">
+               <div class="col-md-5">
+                  <div class="card p-3">
+                     {% block content %}
+                     	<div class="card-body">
+                        <div class="auth-logo">
+                            <img src="/static/picture/logo-dark.png" class="img-fluid rounded-normal light-logo" alt="logo">
+                        </div>
+                        <h3 class="mb-3 font-weight-bold text-center">用户登录</h3>
+                        <p class="text-center text-secondary mb-4">基于自然语言处理的社交平台话题情感分析与数据可视化系统</p>
+
+                        <ul class="nav nav-tabs nav-fill mb-3" id="login-tab" role="tablist">
+                            <li class="nav-item">
+                                <a class="nav-link active" id="password-login-tab" data-toggle="tab" href="#password-login" role="tab" aria-controls="password-login" aria-selected="true">密码登录</a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link" id="code-login-tab" data-toggle="tab" href="#code-login" role="tab" aria-controls="code-login" aria-selected="false">验证码登录</a>
+                            </li>
+                        </ul>
+
+                        <div class="tab-content mt-4">
+                            <div class="tab-pane fade show active" id="password-login" role="tabpanel" aria-labelledby="password-login-tab">
+                                <form method="POST" action="/user/login">
+                                   <div class="row">
+                                      <div class="col-lg-12">
+                                         <div class="form-group">
+                                            <label class="text-secondary">用户名 / 电子邮箱</label>
+                                            <input class="form-control" name="login_identifier" type="text" placeholder="请输入您的用户名或电子邮箱" required>
+                                         </div>
+                                      </div>
+                                      <div class="col-lg-12 mt-2">
+                                         <div class="form-group">
+                                             <label class="text-secondary">密码</label>
+                                            <input class="form-control" name="password" type="password" placeholder="请输入您的密码" required>
+                                         </div>
+                                      </div>
+                                   </div>
+                                   <button type="submit" class="btn btn-primary btn-block mt-2">登录</button>
+                                </form>
+                            </div>
+
+                            <div class="tab-pane fade" id="code-login" role="tabpanel" aria-labelledby="code-login-tab">
+                                <form method="POST" action="/user/login-with-code" novalidate>
+                                   <div class="row">
+                                      <div class="col-lg-12">
+                                         <div class="form-group">
+                                            <label class="text-secondary">电子邮箱</label>
+                                            <div class="input-group">
+                                                <input class="form-control" id="login-email-input" name="email" type="email" placeholder="请输入您的注册邮箱" required>
+                                                <div class="input-group-append">
+                                                    <button class="btn btn-outline-secondary" type="button" id="send-login-code-btn">发送验证码</button>
+                                                </div>
+                                            </div>
+                                         </div>
+                                      </div>
+                                      <div class="col-lg-12 mt-2">
+                                         <div class="form-group">
+                                            <label class="text-secondary">验证码</label>
+                                            <input class="form-control" name="verification_code" type="text" placeholder="请输入6位验证码" required maxlength="6">
+                                         </div>
+                                      </div>
+                                   </div>
+                                   <button type="submit" class="btn btn-primary btn-block mt-2">登录</button>
+                                </form>
+                            </div>
+                        </div>
+
+                        <div class="col-lg-12 mt-4">
+                            <p class="mb-0 text-center">还没有账号? <a href="/user/register">点击注册</a> &nbsp;|&nbsp;
+                            <a href="/user/forgot-password">忘记密码？</a></p>
+                       </div>
+                     </div>
+                     {% endblock %}
+                  </div>
+               </div>
+            </div>
+         </div>
+      </section>
+      </div>
+    {% include 'components/flash_message.html' %}
+
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script src="/static/js/backend-bundle.min.js"></script>
+    <script src="/static/js/customizer.js"></script>
+    <script src="/static/js/sidebar.js"></script>
+    <script src="/static/js/app.js"></script>
+    <script src="/static/js/user_auth_handler.js" type="module"></script>
+  </body>
+</html>

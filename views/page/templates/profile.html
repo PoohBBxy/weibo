@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+  <title>个人中心</title>
+  <link rel="stylesheet" href="/static/css/backend-plugin.min.css">
+  <link rel="stylesheet" href="/static/css/backend.css">
+  <link rel="stylesheet" href="https://unpkg.com/element-plus/dist/index.css" />
+  <link rel="stylesheet" href="https://unpkg.com/element-plus/theme-chalk/dark/css-vars.css" />
+  <style>
+    .meta-hint { color:#909399; font-size:12px; }
+  </style>
+</head>
+<body>
+<div id="loading"><div id="loading-center"></div></div>
+<div class="wrapper">
+  {% include 'components/sidebar.html' %}
+  <div class="iq-top-navbar"><div class="iq-navbar-custom">{% include 'components/top_navbar.html' %}</div></div>
+  <div class="content-page">
+    <div class="container-fluid">
+      <div class="row">
+        <div class="col-md-12 mb-3 mt-1"><h4 class="font-weight-bold">个人中心</h4></div>
+        <div class="col-lg-10 col-md-12 mx-auto">
+          <div id="profile-app" class="mb-3"><!-- Vue mounts here --></div>
+        </div>
+      </div>
+      {% include 'components/flash_message.html' %}
+    </div>
+  </div>
+</div>
+
+<script src="/static/js/backend-bundle.min.js"></script>
+<script src="/static/js/customizer.js"></script>
+<script src="/static/js/sidebar.js"></script>
+<script src="/static/js/app.js"></script>
+<script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+<script src="https://unpkg.com/element-plus/dist/index.full.js"></script>
+<script>
+  window.__PROFILE__ = {
+    username: {{ current_user.username | tojson }},
+    nickname: {{ (current_user.nickname or '') | tojson }},
+    email: {{ (current_user.email or '') | tojson }},
+    role: {{ user_role | tojson }},
+    avatar_url: {{ (current_user.avatar_url or '') | tojson }},
+    create_time: {{ (current_user.createTime|string) | tojson }},
+    status: {{ (current_user.status or 'active') | tojson }}
+  };
+  window.__PROFILE_HINTS__ = { };
+  // expose for modules
+</script>
+<script type="module" src="/static/js/pages/profile_vue.js"></script>
+<script>
+  (function () {
+    function syncDark() {
+      const isDark = document.body.classList.contains('dark');
+      document.documentElement.classList.toggle('dark', isDark);
+    }
+    syncDark();
+    const mo = new MutationObserver(syncDark);
+    mo.observe(document.body, { attributes: true, attributeFilter: ['class'] });
+  })();
+  </script>
+</body>
+</html>

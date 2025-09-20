@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+    <title>{{ '编辑公告' if edit_mode else '发布新公告' }}</title>
+    <link rel="stylesheet" href="/static/css/backend-plugin.min.css">
+    <link rel="stylesheet" href="/static/css/backend.css">
+    <link rel="stylesheet" href="https://unpkg.com/element-plus/dist/index.css" />
+    <link rel="stylesheet" href="https://unpkg.com/element-plus/theme-chalk/dark/css-vars.css" />
+    <!-- WangEditor styles -->
+    <link rel="stylesheet" href="https://unpkg.com/@wangeditor/editor/dist/css/style.css" />
+    <style>
+        :root { --page-max-width: 980px; }
+        .page-title { font-weight: 700; letter-spacing: .2px; }
+        .card-like {
+            background: var(--card-bg-color, #fff);
+            border: 1px solid var(--border-color, #e5e7eb);
+            border-radius: 14px; padding: 18px 18px 6px;
+        }
+        /* WangEditor tweaks */
+        #toolbar-container { border: 1px solid var(--border-color, #e5e7eb); border-bottom: none; border-radius: 8px 8px 0 0; overflow: visible; position: relative; z-index: 5; }
+        #editor-container { border: 1px solid var(--border-color, #e5e7eb); border-radius: 0 0 8px 8px; min-height: 320px; position: relative; z-index: 1; }
+        .w-e-toolbar { background: var(--card-bg-color, #fff); border: none; }
+        .w-e-text-container { background: var(--card-bg-color, #fff); }
+        /* Toolbar color tuning */
+        :root { --brand: #409eff; }
+        .w-e-toolbar .w-e-bar-item button:hover { color: var(--brand); }
+        .w-e-toolbar .w-e-bar-divider { background-color: var(--border-color, #e5e7eb); }
+        /* Fix: dropdown/panel covered by editor text area */
+        .w-e-panel, .w-e-select-list, .w-e-dropdown-block { z-index: 4000 !important; }
+        /* Section spacing */
+        .section-title { font-weight: 600; margin: 12px 0 6px; color: var(--text-primary, #303133); }
+        .fine-hint { color: #909399; font-size: 12px; }
+        .form-footer { display: flex; justify-content: flex-end; gap: 12px; padding: 12px 0 6px; }
+        .sticky-actions { position: sticky; bottom: 0; background: inherit; border-top: 1px dashed var(--border-color, #e5e7eb); }
+        /* Dark mode for WangEditor blocks */
+        html.dark #toolbar-container { border-color: #2f2f2f; }
+        html.dark #editor-container { border-color: #2f2f2f; }
+        html.dark .w-e-toolbar { background: #1e1f22; color: #e5e7eb; }
+        html.dark .w-e-text-container { background: #0f1113; color: #e5e7eb; }
+        html.dark .w-e-text-placeholder { color: #808080 !important; }
+        html.dark .w-e-panel, html.dark .w-e-select-list, html.dark .w-e-dropdown-block { background: #1e1f22 !important; color: #e5e7eb !important; border-color: #2f2f2f !important; }
+    </style>
+    <script>
+        window.__ANN_EDIT__ = {
+            edit_mode: {{ 'true' if edit_mode else 'false' }},
+            ann_id: {{ (data.id if edit_mode else 0) | int }},
+            title: {{ (data.title if edit_mode else '') | tojson }},
+            content: {{ (data.content if edit_mode else '') | tojson }},
+            priority: {{ (data.priority if edit_mode else 'medium') | tojson }},
+            target_audience: {{ (data.target_audience if edit_mode else 'all') | tojson }},
+            show_as_popup: {{ 'true' if (edit_mode and data.show_as_popup) else 'false' }},
+            publish_at: {{ (data.publish_at_str if edit_mode and data.publish_at_str else '') | tojson }},
+            role: {{ (user_role if user_role else role) | tojson }}
+        };
+    </script>
+    <style>
+        /* 适配暗色 */
+        body.dark .card-like { background: #212226; border-color: #374151; }
+    </style>
+</head>
+<body data-user-role="{{ user_role or role }}">
+<div id="loading"><div id="loading-center"></div></div>
+<div class="wrapper">
+    {% include 'components/sidebar.html' %}
+    <div class="iq-top-navbar"><div class="iq-navbar-custom">{% include 'components/top_navbar.html' %}</div></div>
+    <div class="content-page">
+        <div class="container-fluid">
+            <div class="row">
+                <div class="col-md-12 mb-4 mt-1">
+                    <h4 class="page-title">{{ '编辑公告' if edit_mode else '发布新公告' }}</h4>
+                </div>
+                <div class="col-lg-10 col-md-12 mx-auto">
+                    <div id="publish-announcement-app" class="card-like"><!-- Vue app mounts here --></div>
+                </div>
+            </div>
+            {% include 'components/flash_message.html' %}
+        </div>
+    </div>
+</div>
+
+<script src="/static/js/backend-bundle.min.js"></script>
+<script src="/static/js/customizer.js"></script>
+<script src="/static/js/sidebar.js"></script>
+<script src="/static/js/app.js"></script>
+
+<script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+<script src="https://unpkg.com/element-plus/dist/index.full.js"></script>
+<!-- WangEditor script -->
+<script src="https://unpkg.com/@wangeditor/editor/dist/index.js"></script>
+
+<script type="module" src="/static/js/pages/publish_announcement_vue.js"></script>
+<script>
+  // Sync Element Plus dark mode with app's body class
+  (function () {
+    function syncDark() {
+      const isDark = document.body.classList.contains('dark');
+      document.documentElement.classList.toggle('dark', isDark);
+    }
+    syncDark();
+    const mo = new MutationObserver(syncDark);
+    mo.observe(document.body, { attributes: true, attributeFilter: ['class'] });
+  })();
+  </script>
+</body>
+</html>

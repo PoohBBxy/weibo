@@ -1,0 +1,525 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1,shrink-to-fit=no">
+    <title>数据源管理 - 情感分析平台</title>
+    <link rel="stylesheet" href="/static/css/backend-plugin.min.css">
+    <link rel="stylesheet" href="/static/css/backend.css">
+    <link rel="stylesheet" href="https://unpkg.com/element-plus/dist/index.css" />
+    <link rel="stylesheet" href="https://unpkg.com/element-plus/theme-chalk/dark/css-vars.css" />
+    <style>
+        :root { --el-color-primary: #32BDEA; }
+        .content-page { background-color: #f4f7fcc9; }
+        .card { border-radius: 12px; border: none; box-shadow: 0 4px 12px rgba(0,0,0,.05); }
+
+        /* Style for Card Tabs (borderless content) */
+        .el-tabs--card > .el-tabs__header {
+            border-bottom: 1px solid #e4e7ed;
+            margin: 0;
+        }
+        .el-tabs--card > .el-tabs__header .el-tabs__nav{
+            border: none;
+        }
+        .el-tabs--card > .el-tabs__header .el-tabs__item{
+            border-bottom: 1px solid transparent;
+            border-left: none;
+        }
+        .el-tabs--card > .el-tabs__header .el-tabs__item.is-active {
+            border-bottom: 2px solid var(--el-color-primary);
+            color: var(--el-color-primary);
+        }
+        .el-tabs__content { padding: 20px; }
+
+        .el-dialog { border-radius: 10px; }
+
+        /* 全新统计卡片样式 */
+        .stats-card-new {
+            background-color: #fff;
+            border-radius: 12px;
+            padding: 25px;
+            display: flex;
+            align-items: center;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+        }
+        .stats-card-new .stats-icon {
+            font-size: 48px;
+            color: var(--el-color-primary);
+            margin-right: 20px;
+            background-color: rgba(50, 189, 234, 0.1);
+            padding: 15px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .stats-card-new .stats-content .stats-label {
+            font-size: 1rem;
+            color: #6c757d;
+            margin-bottom: 8px;
+        }
+        .stats-card-new .stats-content .stats-value {
+            font-size: 2.2rem;
+            font-weight: bold;
+            color: #303133;
+        }
+
+        /* 筛选区域优化 */
+        .filter-form .el-form-item { margin-right: 15px; margin-bottom: 10px; }
+        .filter-form .el-input, .filter-form .el-select, .filter-form .el-date-editor { width: 220px; }
+        .filter-form .el-date-editor.el-date-editor--daterange { width: 320px; }
+
+        /* 文章详情弹窗右侧“相关评论”筛选区域控件宽度修复 */
+        .detail-dialog .side-panel .el-form .el-input { width: 220px; }
+        .detail-dialog .side-panel .el-form .el-select { min-width: 140px; width: 180px !important; }
+        .detail-dialog .side-panel .el-form .el-select .el-select__wrapper { width: 100% !important; }
+        /* 修复选择器仅显示箭头的问题：为输入/选择/日期选择器设置可见宽度 */
+        .filter-form .el-input,
+        .filter-form .el-select,
+        .filter-form .el-date-editor {
+            width: 220px;
+        }
+        .filter-form .el-date-editor.el-date-editor--daterange {
+            width: 320px;
+        }
+
+        /* 详情弹窗样式 */
+        .detail-dialog .el-dialog__header { border-bottom: 1px solid #e8e8e8; }
+        .detail-dialog .el-dialog__title { font-size: 18px; font-weight: 600; }
+        .detail-dialog .el-dialog__body { padding: 0; background-color: #f9fafb;}
+        .detail-container { display: flex; height: 70vh; }
+        .main-panel { width: 40%; padding: 20px; border-right: 1px solid #e8e8e8; overflow-y: auto; }
+        .side-panel { width: 60%; padding: 20px; display: flex; flex-direction: column; }
+        .panel-title { font-size: 16px; font-weight: 600; margin-bottom: 15px; border-left: 4px solid var(--el-color-primary); padding-left: 10px; }
+        .text-content-box { white-space: pre-wrap; font-size: 14px; color: #606266; line-height: 1.6; max-height: 200px; overflow-y: auto; background-color: #fff; padding: 10px; border-radius: 4px; border: 1px solid #e8e8e8;}
+        .side-panel .el-table { flex-grow: 1; }
+        .clickable-comment {
+            cursor: pointer;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .clickable-comment:hover {
+            color: var(--el-color-primary);
+        }
+
+        .missing-table {
+            width: 100%;
+        }
+        .missing-table-header,
+        .missing-table-id {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .missing-table-id span {
+            flex: 1;
+            word-break: break-all;
+        }
+
+        .sentiment-actions {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            flex-wrap: wrap;
+        }
+        .sentiment-limit {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 13px;
+            color: #4b5563;
+        }
+        .sentiment-limit .el-input-number {
+            width: 140px;
+        }
+        .sentiment-help {
+            font-size: 12px;
+            color: #94a3b8;
+        }
+        .sentiment-card-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            width: 100%;
+        }
+    </style>
+</head>
+<body data-user-role="{{ user_role }}" data-user-id="{{ current_user.id }}">
+    <div id="loading"><div id="loading-center"></div></div>
+    <div class="wrapper">
+        {% include 'components/sidebar.html' %}
+        <div class="iq-top-navbar"><div class="iq-navbar-custom">{% include 'components/top_navbar.html' %}</div></div>
+        <div class="content-page">
+            <div class="container-fluid" id="data-management-app">
+                <div class="d-flex flex-wrap align-items-center justify-content-between mb-4">
+                    <div><h4 class="mb-3">数据源管理</h4></div>
+                </div>
+
+                <el-row :gutter="25" class="mb-4">
+                    <el-col :md="12">
+                        <div class="stats-card-new">
+                            <div class="stats-icon"><el-icon><Document /></el-icon></div>
+                            <div class="stats-content">
+                                <div class="stats-label">总文章数</div>
+                                <div class="stats-value"><el-skeleton :rows="0" animated :loading="loading.stats"><template #default>[[ stats.articles.toLocaleString() ]]</template></el-skeleton></div>
+                            </div>
+                        </div>
+                    </el-col>
+                    <el-col :md="12">
+                         <div class="stats-card-new">
+                            <div class="stats-icon"><el-icon><chat-line-round /></el-icon></div>
+                            <div class="stats-content">
+                                <div class="stats-label">总评论数</div>
+                                <div class="stats-value"><el-skeleton :rows="0" animated :loading="loading.stats"><template #default>[[ stats.comments.toLocaleString() ]]</template></el-skeleton></div>
+                            </div>
+                        </div>
+                    </el-col>
+                </el-row>
+
+                <el-card class="box-card">
+                    <el-tabs v-model="activeTab" type="card" @tab-click="handleTabClick">
+                        <el-tab-pane label="文章管理" name="articles">
+                            <el-form class="filter-form" :model="articleFilters" inline @submit.prevent="fetchArticles(1)">
+                                <el-form-item><el-input v-model="articleFilters.q" placeholder="内容/作者/ID/地区..." clearable></el-input></el-form-item>
+                                <el-form-item><el-select v-model="articleFilters.isVip" placeholder="VIP用户" clearable><el-option label="所有用户" value="all"></el-option><el-option label="是" value="true"></el-option><el-option label="否" value="false"></el-option></el-select></el-form-item>
+                                <el-form-item><el-date-picker v-model="articleDateRange" type="daterange" range-separator="至" start-placeholder="开始日期" end-placeholder="结束日期" value-format="YYYY-MM-DD"></el-date-picker></el-form-item>
+                                <el-form-item>
+                                    <el-button type="primary" @click="fetchArticles(1)">查询</el-button>
+                                    <el-button @click="resetArticleFilters">重置</el-button>
+                                    <el-button type="success" @click="exportArticles"><el-icon><Download /></el-icon> 导出CSV</el-button>
+                                    <el-button type="warning" @click="openMissingDialog"><el-icon><Warning /></el-icon> 筛查缺失评论</el-button>
+                                </el-form-item>
+                            </el-form>
+                            <el-table :data="articles" v-loading="loading.articles" @sort-change="handleSortChange('articles', $event)" style="width: 100%">
+                                <template #empty><el-empty description="暂无数据" /></template>
+                                <el-table-column prop="id" label="文章ID" width="150" sortable="custom"></el-table-column>
+                                <el-table-column prop="content" label="内容" min-width="250" :show-overflow-tooltip="true"></el-table-column>
+                                <el-table-column prop="authorName" label="作者" width="150" sortable="custom"></el-table-column>
+                                <el-table-column prop="region" label="地区" width="120" sortable="custom"></el-table-column>
+                                <el-table-column prop="likeNum" label="点赞" width="100" sortable="custom"></el-table-column>
+                                <el-table-column prop="commentsLen" label="评论" width="100" sortable="custom"></el-table-column>
+                                <el-table-column prop="reposts_count" label="转发" width="100" sortable="custom"></el-table-column>
+                                <el-table-column prop="created_at" label="发布时间" width="180" sortable="custom"></el-table-column>
+                                <el-table-column label="操作" width="220" fixed="right" align="center">
+                                    <template #default="scope">
+                                        <el-button size="small" type="primary" link @click="showArticleDetails(scope.row)"><el-icon><Search /></el-icon> 详情</el-button>
+                                        <el-button size="small" type="primary" link @click="openEditDialog('article', scope.row)"><el-icon><Edit /></el-icon> 编辑</el-button>
+                                        <el-button size="small" type="danger" link @click="handleDelete('article', scope.row.id)"><el-icon><Delete /></el-icon> 删除</el-button>
+                                    </template>
+                                </el-table-column>
+                            </el-table>
+                            <el-pagination class="mt-4 justify-content-end" v-model:current-page="pagination.articles.page" :page-size="pagination.articles.limit" :total="pagination.articles.total" layout="total, prev, pager, next" @current-change="page => fetchArticles(page)"></el-pagination>
+                        </el-tab-pane>
+
+                        <el-tab-pane label="评论管理" name="comments">
+                            <el-form class="filter-form" :model="commentFilters" inline @submit.prevent="fetchComments(1)">
+                                <el-form-item><el-input v-model="commentFilters.q" placeholder="内容/作者/ID/地区..." clearable></el-input></el-form-item>
+                                <el-form-item><el-select v-model="commentFilters.authorGender" placeholder="作者性别" clearable><el-option label="所有性别" value="all"></el-option><el-option label="男" value="m"></el-option><el-option label="女" value="f"></el-option><el-option label="未知" value="unknown"></el-option></el-select></el-form-item>
+                                <el-form-item><el-select v-model="commentFilters.sentiment" placeholder="情感标签" clearable><el-option label="所有情感" value="all"></el-option><el-option label="积极" value="positive"></el-option><el-option label="中性" value="neutral"></el-option><el-option label="消极" value="negative"></el-option><el-option label="无" value="none"></el-option></el-select></el-form-item>
+                                <el-form-item><el-date-picker v-model="commentDateRange" type="daterange" range-separator="至" start-placeholder="开始日期" end-placeholder="结束日期" value-format="YYYY-MM-DD"></el-date-picker></el-form-item>
+                                <el-form-item>
+                                    <el-button type="primary" @click="fetchComments(1)">查询</el-button>
+                                    <el-button @click="resetCommentFilters">重置</el-button>
+                                    <el-button type="success" @click="exportComments"><el-icon><Download /></el-icon> 导出CSV</el-button>
+                                </el-form-item>
+                            </el-form>
+                            <el-table :data="comments" v-loading="loading.comments" @sort-change="handleSortChange('comments', $event)" style="width: 100%">
+                                <template #empty><el-empty description="暂无数据" /></template>
+                                <el-table-column prop="commentId" label="评论ID" width="150" sortable="custom"></el-table-column>
+                                <el-table-column prop="articleId" label="关联文章ID" width="150"></el-table-column>
+                                <el-table-column prop="content" label="内容" min-width="250" :show-overflow-tooltip="true"></el-table-column>
+                                <el-table-column prop="authorName" label="作者" width="150" sortable="custom"></el-table-column>
+                                <el-table-column prop="authorGender" label="性别" width="80" sortable="custom"><template #default="scope">[[ formatGender(scope.row.authorGender) ]]</template></el-table-column>
+                                <el-table-column prop="region" label="地区" width="120" sortable="custom"></el-table-column>
+                                <el-table-column prop="like_counts" label="点赞" width="100" sortable="custom"></el-table-column>
+                                <el-table-column prop="sentiment_label" label="情感" width="100" sortable="custom"><template #default="scope"><el-tag :type="getSentimentTag(scope.row.sentiment_label)">[[ formatSentiment(scope.row.sentiment_label) ]]</el-tag></template></el-table-column>
+                                <el-table-column prop="created_at" label="发布时间" width="180" sortable="custom"></el-table-column>
+                                <el-table-column label="操作" width="220" fixed="right" align="center">
+                                     <template #default="scope">
+                                        <el-button size="small" type="primary" link @click="showCommentDetails(scope.row)"><el-icon><Search /></el-icon> 详情</el-button>
+                                        <el-button size="small" type="primary" link @click="openEditDialog('comment', scope.row)"><el-icon><Edit /></el-icon> 编辑</el-button>
+                                        <el-button size="small" type="danger" link @click="handleDelete('comment', scope.row.commentId)"><el-icon><Delete /></el-icon> 删除</el-button>
+                                    </template>
+                                </el-table-column>
+                            </el-table>
+                            <el-pagination class="mt-4 justify-content-end" v-model:current-page="pagination.comments.page" :page-size="pagination.comments.limit" :total="pagination.comments.total" layout="total, prev, pager, next" @current-change="page => fetchComments(page)"></el-pagination>
+                        </el-tab-pane>
+
+                        <el-tab-pane label="情感分析" name="sentiment">
+                            <div class="sentiment-actions mb-3">
+                                <el-button type="primary" @click="runSentimentAnalysis"><el-icon><Finished /></el-icon>分析未标注评论</el-button>
+                                <div class="sentiment-limit">
+                                    <span>单次处理上限：</span>
+                                    <el-input-number v-model="sentimentLimit" :min="0" :step="500" :controls="true"></el-input-number>
+                                    <span>条</span>
+                                </div>
+                                <span class="sentiment-help">0 表示全部未标注评论；建议按需分批处理以缩短等待时间。</span>
+                            </div>
+                            <el-row :gutter="16" class="mb-3">
+                                <el-col :md="6" :sm="12"><el-card><div>总评论数</div><div style="font-size:22px;font-weight:700;">[[ sentimentSummary.counts.total.toLocaleString() ]]</div></el-card></el-col>
+                                <el-col :md="6" :sm="12"><el-card><div>未标注</div><div style="font-size:22px;font-weight:700;color:#e6a23c;">[[ sentimentSummary.counts.none.toLocaleString() ]]</div></el-card></el-col>
+                                <el-col :md="4" :sm="8"><el-card><div>积极</div><div style="font-size:20px;font-weight:700;color:#67c23a;">[[ sentimentSummary.counts.positive.toLocaleString() ]]</div></el-card></el-col>
+                                <el-col :md="4" :sm="8"><el-card><div>中性</div><div style="font-size:20px;font-weight:700;color:#409eff;">[[ sentimentSummary.counts.neutral.toLocaleString() ]]</div></el-card></el-col>
+                                <el-col :md="4" :sm="8"><el-card><div>消极</div><div style="font-size:20px;font-weight:700;color:#f56c6c;">[[ sentimentSummary.counts.negative.toLocaleString() ]]</div></el-card></el-col>
+                            </el-row>
+                            <el-card class="sentiment-unlabeled-card">
+                                <template #header>
+                                    <div class="sentiment-card-header">
+                                        <span>未标注评论列表</span>
+                                        <el-button type="primary" link size="small" :loading="unlabeled.loading || sentimentSummary.loading" @click="refreshSentimentSummary(); fetchUnlabeled(unlabeled.pagination.page)">
+                                            <el-icon><Refresh /></el-icon> 刷新
+                                        </el-button>
+                                    </div>
+                                </template>
+                                <el-table :data="unlabeled.data" v-loading="unlabeled.loading" style="width: 100%;">
+                                    <template #empty><el-empty description="暂无未标注评论" /></template>
+                                    <el-table-column prop="commentId" label="评论ID" width="160"></el-table-column>
+                                    <el-table-column prop="articleId" label="文章ID" width="160"></el-table-column>
+                                    <el-table-column prop="created_at" label="时间" width="180"></el-table-column>
+                                    <el-table-column prop="content" label="评论内容" min-width="280">
+                                        <template #default="scope">
+                                            <div class="clickable-comment" :title="scope.row.content" @click="showFullComment(scope.row.content)">
+                                                [[ scope.row.content ]]
+                                            </div>
+                                        </template>
+                                    </el-table-column>
+                                    <el-table-column prop="like_counts" label="点赞" width="100"></el-table-column>
+                                </el-table>
+                                <el-pagination class="mt-3 justify-content-end"
+                                               v-model:current-page="unlabeled.pagination.page"
+                                               :page-size="unlabeled.pagination.limit"
+                                               :total="unlabeled.pagination.total"
+                                               :page-sizes="[10, 20, 50]"
+                                               layout="total, sizes, prev, pager, next"
+                                               @size-change="handleUnlabeledSizeChange"
+                                               @current-change="fetchUnlabeled"></el-pagination>
+                            </el-card>
+                        </el-tab-pane>
+                    </el-tabs>
+                </el-card>
+
+                <el-dialog v-model="dialogs.missing.visible" title="文章缺失评论筛查" width="70%">
+                    <div class="mb-2" style="display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;">
+                        <div>
+                            <el-button size="small" type="primary" @click="fetchMissing(1)">刷新</el-button>
+                            <el-button size="small" @click="selectAllMissing">全选本页</el-button>
+                            <el-button size="small" @click="selectAllMissingAll">全选全部</el-button>
+                            <el-button size="small" @click="clearMissingSelection">清空选择</el-button>
+                            <el-button size="small" type="success" @click="startRecrawl" :disabled="dialogs.missing.selected.length===0">补爬所选 ([[ dialogs.missing.selected.length ]])</el-button>
+                            <el-button size="small" type="danger" plain @click="deleteSelectedMissing" :disabled="dialogs.missing.selected.length===0">删除所选</el-button>
+                        </div>
+                        <small style="opacity:.7;">仅显示文章 commentsLen>0 且评论表无记录的文章。</small>
+                    </div>
+                    <el-form inline class="mb-2" @submit.prevent>
+                        <el-form-item label="手动筛选文章ID">
+                            <el-input v-model="dialogs.missing.checkId" placeholder="输入文章ID..." style="width:280px" clearable />
+                        </el-form-item>
+                        <el-form-item>
+                            <el-button type="primary" size="small" @click="checkMissingById">检查</el-button>
+                        </el-form-item>
+                        <span v-if="dialogs.missing.checkMsg" style="margin-left:10px; opacity:.75;">[[ dialogs.missing.checkMsg ]]</span>
+                    </el-form>
+                    <el-form label-width="140px" class="mb-2">
+                        <el-form-item label="Cookie">
+                            <el-input v-model="dialogs.missing.options.headers['Cookie']" type="textarea" :rows="2" placeholder="必填：粘贴当前登录 Cookie" />
+                        </el-form-item>
+                        <el-form-item label="Referer">
+                            <el-input v-model="dialogs.missing.options.headers['Referer']" placeholder="必填" />
+                        </el-form-item>
+                        <el-form-item label="User-Agent">
+                            <el-input v-model="dialogs.missing.options.headers['User-Agent']" placeholder="必填" />
+                        </el-form-item>
+                        <el-form-item label="X-Requested-With">
+                            <el-input v-model="dialogs.missing.options.headers['X-Requested-With']" placeholder="必填" />
+                        </el-form-item>
+                        <el-form-item label="X-XSRF-TOKEN">
+                            <el-input v-model="dialogs.missing.options.headers['X-XSRF-TOKEN']" placeholder="必填" />
+                        </el-form-item>
+                    </el-form>
+                    <el-table :data="dialogs.missing.data" row-key="id" v-loading="dialogs.missing.loading" height="420px" class="missing-table">
+                        <template #empty><el-empty description="暂无缺失评论的文章" /></template>
+                        <el-table-column label="文章ID" min-width="240" header-align="left" align="left">
+                            <template #header>
+                                <div class="missing-table-header">
+                                    <el-checkbox
+                                      :model-value="missingSelectionAll"
+                                      :indeterminate="missingSelectionIndeterminate"
+                                      @change="toggleMissingSelectAll"
+                                    />
+                                    <span>文章ID</span>
+                                </div>
+                            </template>
+                            <template #default="scope">
+                                <div class="missing-table-id">
+                                    <el-checkbox
+                                      :model-value="isMissingSelected(scope.row.id)"
+                                      @change="val => toggleMissingRow(scope.row.id, val)"
+                                    />
+                                    <span>[[ scope.row.id ]]</span>
+                                </div>
+                            </template>
+                        </el-table-column>
+                        <el-table-column prop="authorName" label="作者" min-width="160" header-align="left" align="left">
+                            <template #default="scope">[[ scope.row.authorName ]]</template>
+                        </el-table-column>
+                        <el-table-column prop="commentsLen" label="评论数(原文)" min-width="140" header-align="left" align="left">
+                            <template #default="scope">[[ scope.row.commentsLen ]]</template>
+                        </el-table-column>
+                        <el-table-column prop="created_at" label="发布时间" min-width="180" header-align="left" align="left">
+                            <template #default="scope">[[ scope.row.created_at ]]</template>
+                        </el-table-column>
+                    </el-table>
+                    <el-pagination class="mt-2 justify-content-end" v-model:current-page="dialogs.missing.pagination.page" :page-size="dialogs.missing.pagination.limit" :total="dialogs.missing.pagination.total" layout="total, prev, pager, next" @current-change="(p)=>{dialogs.missing.pagination.page=p; fetchMissing(p)}" />
+                    <template #footer>
+                        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+                            <span>每文上限:</span><el-input-number v-model="dialogs.missing.options.max_per_article" :min="10" :step="10" />
+                            <span>并发:</span><el-input-number v-model="dialogs.missing.options.max_workers" :min="1" :max="20" />
+                            <span>RPM:</span><el-input-number v-model="dialogs.missing.options.rpm" :min="1" :max="360" />
+                            <span>延时(s):</span>
+                            <el-input-number v-model="dialogs.missing.options.delay_min" :min="0" :max="60" :step="0.5" />
+                            <span>-</span>
+                            <el-input-number v-model="dialogs.missing.options.delay_max" :min="0" :max="120" :step="0.5" />
+                            <el-button @click="dialogs.missing.visible=false">关闭</el-button>
+                            <el-button type="success" @click="startRecrawl" :disabled="dialogs.missing.selected.length===0">开始补爬</el-button>
+                        </div>
+                    </template>
+                </el-dialog>
+
+                <el-dialog v-model="dialogs.articleDetail.visible" title="文章与评论详情" width="80%" custom-class="detail-dialog" top="5vh">
+                    <div v-if="dialogs.articleDetail.data" class="detail-container">
+                        <div class="main-panel">
+                            <div class="panel-title">文章信息</div>
+                             <el-descriptions :column="1" border>
+                                <el-descriptions-item label="文章ID">[[ dialogs.articleDetail.data.id ]]</el-descriptions-item>
+                                <el-descriptions-item label="作者">[[ dialogs.articleDetail.data.authorName ]]</el-descriptions-item>
+                                <el-descriptions-item label="发布时间">[[ dialogs.articleDetail.data.created_at ]]</el-descriptions-item>
+                                <el-descriptions-item label="地区">[[ dialogs.articleDetail.data.region ]]</el-descriptions-item>
+                                <el-descriptions-item label="互动量">
+                                    <el-icon><Star /></el-icon> [[ dialogs.articleDetail.data.likeNum ]]&nbsp;&nbsp;
+                                    <el-icon><chat-line-round /></el-icon> [[ dialogs.articleDetail.data.commentsLen ]]&nbsp;&nbsp;
+                                    <el-icon><Share /></el-icon> [[ dialogs.articleDetail.data.reposts_count ]]
+                                </el-descriptions-item>
+                                 <el-descriptions-item label="VIP用户"><el-tag :type="dialogs.articleDetail.data.isVip === 'true' ? 'success' : 'info'">[[ dialogs.articleDetail.data.isVip === 'true' ? '是' : '否' ]]</el-tag></el-descriptions-item>
+                            </el-descriptions>
+                            <div class="panel-title" style="margin-top: 20px;">文章正文</div>
+                            <div class="text-content-box">[[ dialogs.articleDetail.data.content ]]</div>
+                        </div>
+                        <div class="side-panel">
+                            <div class="panel-title">相关评论 ([[ dialogs.articleDetail.comments.pagination.total.toLocaleString() ]])</div>
+                             <el-form :model="dialogs.articleDetail.comments.filters" inline @submit.prevent="fetchCommentsForArticle(1)">
+                                 <el-form-item><el-input v-model="dialogs.articleDetail.comments.filters.q" placeholder="搜索评论内容/作者..." size="small" clearable></el-input></el-form-item>
+                                 <el-form-item>
+                                     <el-select v-model="dialogs.articleDetail.comments.filters.sentiment" placeholder="情感标签" size="small" clearable @change="fetchCommentsForArticle(1)" style="min-width: 140px; width: 180px;">
+                                         <el-option label="所有情感" value="all"></el-option>
+                                         <el-option label="积极" value="positive"></el-option>
+                                         <el-option label="中性" value="neutral"></el-option>
+                                         <el-option label="消极" value="negative"></el-option>
+                                         <el-option label="无" value="none"></el-option>
+                                     </el-select>
+                                 </el-form-item>
+                                 <el-form-item><el-button type="primary" @click="fetchCommentsForArticle(1)" size="small">搜索</el-button></el-form-item>
+                            </el-form>
+                            <el-table :data="dialogs.articleDetail.comments.data" v-loading="dialogs.articleDetail.comments.loading" height="100%" @sort-change="handleDetailCommentSort">
+                                <template #empty><el-empty description="暂无评论" /></template>
+                                <el-table-column prop="content" label="评论内容" min-width="150">
+                                    <template #default="scope">
+                                        <div @click="showFullComment(scope.row.content)" class="clickable-comment" :title="scope.row.content">
+                                            [[ scope.row.content ]]
+                                        </div>
+                                    </template>
+                                </el-table-column>
+                                <el-table-column prop="authorName" label="评论作者" width="120"></el-table-column>
+                                <el-table-column prop="sentiment_label" label="情感" width="100" sortable="custom">
+                                    <template #default="scope">
+                                        <el-tag :type="getSentimentTag(scope.row.sentiment_label)" size="small">
+                                            [[ formatSentiment(scope.row.sentiment_label) ]]
+                                        </el-tag>
+                                    </template>
+                                </el-table-column>
+                                <el-table-column prop="like_counts" label="点赞" width="80" sortable="custom"></el-table-column>
+                                <el-table-column prop="created_at" label="评论时间" width="160" sortable="custom"></el-table-column>
+                            </el-table>
+                            <el-pagination class="mt-2 justify-content-end" v-model:current-page="dialogs.articleDetail.comments.pagination.page" :page-size="dialogs.articleDetail.comments.pagination.limit" :total="dialogs.articleDetail.comments.pagination.total" layout="total, prev, pager, next" small @current-change="page => fetchCommentsForArticle(page)"></el-pagination>
+                        </div>
+                    </div>
+                </el-dialog>
+
+                <el-dialog v-model="dialogs.commentDetail.visible" title="评论与原文详情" width="80%" custom-class="detail-dialog" top="5vh">
+                    <el-skeleton :rows="8" animated :loading="dialogs.commentDetail.loading" />
+                    <div v-if="!dialogs.commentDetail.loading && dialogs.commentDetail.data" class="detail-container">
+                        <div class="main-panel">
+                            <div class="panel-title">评论信息</div>
+                            <el-descriptions :column="1" border>
+                                <el-descriptions-item label="评论ID">[[ dialogs.commentDetail.data.comment.commentId ]]</el-descriptions-item>
+                                <el-descriptions-item label="评论作者">[[ dialogs.commentDetail.data.comment.authorName ]]</el-descriptions-item>
+                                <el-descriptions-item label="作者性别">[[ formatGender(dialogs.commentDetail.data.comment.authorGender) ]]</el-descriptions-item>
+                                <el-descriptions-item label="作者地区">[[ dialogs.commentDetail.data.comment.region ]]</el-descriptions-item>
+                                <el-descriptions-item label="发布时间">[[ dialogs.commentDetail.data.comment.created_at ]]</el-descriptions-item>
+                                <el-descriptions-item label="点赞数">[[ dialogs.commentDetail.data.comment.like_counts ]]</el-descriptions-item>
+                                <el-descriptions-item label="情感标签"><el-tag :type="getSentimentTag(dialogs.commentDetail.data.comment.sentiment_label)">[[ formatSentiment(dialogs.commentDetail.data.comment.sentiment_label) ]]</el-tag></el-descriptions-item>
+                            </el-descriptions>
+                            <div class="panel-title" style="margin-top: 20px;">评论内容</div>
+                            <div class="text-content-box">[[ dialogs.commentDetail.data.comment.content ]]</div>
+                        </div>
+                        <div class="side-panel">
+                             <div class="panel-title">原文信息</div>
+                             <el-descriptions v-if="dialogs.commentDetail.data.article" :column="1" border>
+                                <el-descriptions-item label="文章ID">[[ dialogs.commentDetail.data.article.id ]]</el-descriptions-item>
+                                <el-descriptions-item label="文章作者">[[ dialogs.commentDetail.data.article.authorName ]]</el-descriptions-item>
+                                <el-descriptions-item label="发布时间">[[ dialogs.commentDetail.data.article.created_at ]]</el-descriptions-item>
+                            </el-descriptions>
+                            <div class="panel-title" style="margin-top: 20px;">原文内容</div>
+                            <div class="text-content-box" style="flex-grow: 1; max-height: none;">[[ dialogs.commentDetail.data.article ? dialogs.commentDetail.data.article.content : '原文加载失败或已被删除' ]]</div>
+                        </div>
+                    </div>
+                </el-dialog>
+
+                <el-dialog v-model="dialogs.edit.visible" :title="`编辑${dialogs.edit.type === 'article' ? '文章' : '评论'}`" width="50%">
+                    <el-form v-if="dialogs.edit.data" :model="dialogs.edit.form" label-width="100px">
+                        <template v-if="dialogs.edit.type === 'article'">
+                            <el-form-item label="内容"><el-input v-model="dialogs.edit.form.content" type="textarea" :rows="5"></el-input></el-form-item>
+                            <el-form-item label="作者"><el-input v-model="dialogs.edit.form.authorName"></el-input></el-form-item>
+                            <el-form-item label="地区"><el-input v-model="dialogs.edit.form.region"></el-input></el-form-item>
+                            <el-form-item label="VIP用户"><el-switch v-model="dialogs.edit.form.isVip" active-value="true" inactive-value="false"></el-switch></el-form-item>
+                        </template>
+                        <template v-if="dialogs.edit.type === 'comment'">
+                             <el-form-item label="内容"><el-input v-model="dialogs.edit.form.content" type="textarea" :rows="5"></el-input></el-form-item>
+                             <el-form-item label="作者"><el-input v-model="dialogs.edit.form.authorName"></el-input></el-form-item>
+                             <el-form-item label="地区"><el-input v-model="dialogs.edit.form.region"></el-input></el-form-item>
+                             <el-form-item label="地址"><el-input v-model="dialogs.edit.form.authorAddress"></el-input></el-form-item>
+                             <el-form-item label="性别">
+                                 <el-radio-group v-model="dialogs.edit.form.authorGender">
+                                     <el-radio label="m">男</el-radio><el-radio label="f">女</el-radio>
+                                 </el-radio-group>
+                             </el-form-item>
+                             <el-form-item label="情感">
+                                 <el-select v-model="dialogs.edit.form.sentiment_label" placeholder="选择情感">
+                                     <el-option label="积极" value="positive"></el-option><el-option label="中性" value="neutral"></el-option><el-option label="消极" value="negative"></el-option>
+                                 </el-select>
+                            </el-form-item>
+                        </template>
+                    </el-form>
+                    <template #footer>
+                        <el-button @click="dialogs.edit.visible = false">取消</el-button>
+                        <el-button type="primary" @click="submitUpdate">保存</el-button>
+                    </template>
+                </el-dialog>
+
+                <el-dialog v-model="dialogs.fullComment.visible" title="评论全文" width="40%">
+                    <p style="white-space: pre-wrap; line-height: 1.8;">[[ dialogs.fullComment.content ]]</p>
+                    <template #footer>
+                        <el-button type="primary" @click="dialogs.fullComment.visible = false">关闭</el-button>
+                    </template>
+                </el-dialog>
+            </div>
+        </div>
+    </div>
+    <script src="/static/js/backend-bundle.min.js"></script><script src="/static/js/customizer.js"></script><script src="/static/js/sidebar.js"></script><script src="/static/js/app.js"></script>
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script><script src="https://unpkg.com/element-plus/dist/index.full.js"></script><script src="https://unpkg.com/@element-plus/icons-vue"></script>
+    <script type="module" src="/static/js/pages/manage_data_vue.js"></script>
+    <script type="module" src="/static/js/pages/dashboard.js"></script>
+</body>
+</html>
