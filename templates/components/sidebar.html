@@ -1,0 +1,16 @@
+{% include 'components/sidebar_ep.html' %}
+
+<script>
+(function(){
+    document.addEventListener('DOMContentLoaded', function(){
+        try {
+            document.body && document.body.setAttribute('data-layout-version', 'new');
+            localStorage.setItem('layout-version', 'new');
+            const ep = document.getElementById('ep-sidebar-wrapper');
+            if (ep) ep.style.display = '';
+            const legacy = document.getElementById('legacy-sidebar');
+            if (legacy) legacy.style.display = 'none';
+        } catch(e) {}
+    });
+})();
+</script>

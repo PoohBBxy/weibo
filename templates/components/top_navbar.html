@@ -1,0 +1,15 @@
+{% include 'components/top_navbar_ep.html' %}
+
+<script>
+(function(){
+    document.addEventListener('DOMContentLoaded', function(){
+        try {
+            localStorage.setItem('layout-version', 'new');
+            const legacy = document.getElementById('legacy-top-navbar');
+            if (legacy) legacy.style.display = 'none';
+            const modern = document.getElementById('ep-top-navbar');
+            if (modern) modern.style.display = '';
+        } catch(e) {}
+    });
+})();
+</script>

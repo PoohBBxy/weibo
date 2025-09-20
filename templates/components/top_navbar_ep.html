@@ -1,0 +1,377 @@
+<nav id="ep-top-navbar" class="ep-top-navbar" style="display:none;">
+    <div id="ep-top-navbar-app"
+         v-cloak
+         data-role="{{ user_role | default('', true) }}"
+         data-nickname="{{ nickname | default('', true) }}"
+         data-avatar-url="{{ avatar_url | default('', true) }}">
+        <div class="ep-nav">
+            <div class="ep-nav-left">
+{#                <button type="button" class="ep-trigger" @click="toggleSidebar" aria-label="展开或折叠侧栏">#}
+{#                    <svg xmlns="http://www.w3.org/2000/svg" width="24" fill="none" viewBox="0 0 24 24" stroke="currentColor">#}
+{#                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />#}
+{#                    </svg>#}
+{#                </button>#}
+{#                <span class="ep-brand">舆情数据分析平台</span>#}
+                <div class="ep-time-chip d-none d-md-inline-flex">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    </svg>
+                    <span class="ep-time-label">北京时间</span>
+                    <span class="ep-time-value" v-text="beijingTime"></span>
+                </div>
+            </div>
+            <div class="ep-nav-middle"></div>
+            <div class="ep-nav-right">
+{#                <el-button class="ep-version-btn d-none d-md-inline-flex"#}
+{#                           data-managed-by="vue"#}
+{#                           size="small"#}
+{#                           type="primary"#}
+{#                           plain#}
+{#                           @click="toggleVersion">#}
+{#                    <span data-version-label data-managed-by="vue" v-text="versionLabel"></span>#}
+{#                </el-button>#}
+                <el-dropdown trigger="click" @command="handleCommand" class="ep-user-dropdown">
+                    <span class="ep-user-trigger">
+                        <span v-if="avatarSrc" class="ep-avatar"><img :src="avatarSrc" alt="user"></span>
+                        <span v-else class="ep-avatar ep-avatar-placeholder">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="currentColor" class="bi bi-person-fill" viewBox="0 0 16 16">
+                                <path d="M3 14s-1 0-1-1 1-4 6-4 6 3 6 4-1 1-1 1H3zm5-6a3 3 0 1 0 0-6 3 3 0 0 0 0 6z" />
+                            </svg>
+                        </span>
+                        <span class="ep-user-meta">
+                            <span class="ep-user-name" v-text="nickname"></span>
+                            <span v-if="roleLabel" :class="['badge', 'ep-role-badge', roleBadgeClass]" v-text="roleLabel"></span>
+                        </span>
+                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16">
+                            <path fill-rule="evenodd" d="M1.5 5.5l6 6 6-6" />
+                        </svg>
+                    </span>
+                    <template #dropdown>
+                        <el-dropdown-menu>
+                            <el-dropdown-item command="profile">个人中心</el-dropdown-item>
+{#                            <el-dropdown-item class="d-md-none" command="toggle-version">#}
+{#                                <span data-version-label data-managed-by="vue" v-text="versionLabel"></span>#}
+{#                            </el-dropdown-item>#}
+                            <el-dropdown-item divided command="logout">退出登录</el-dropdown-item>
+                        </el-dropdown-menu>
+                    </template>
+                </el-dropdown>
+                <button class="ep-trigger d-md-none" type="button" @click="toggleMobileMenu" :aria-expanded="mobileMenuVisible ? 'true' : 'false'" aria-label="展开更多">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16m-7 6h7" />
+                    </svg>
+                </button>
+            </div>
+        </div>
+        <transition name="ep-slide">
+            <div class="ep-mobile-panel" v-show="mobileMenuVisible">
+                <div class="ep-time-chip w-100 mb-3">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    </svg>
+                    <span class="ep-time-label">北京时间</span>
+                    <span class="ep-time-value" v-text="beijingTime"></span>
+                </div>
+                <el-button class="w-100 mb-3" data-managed-by="vue" type="primary" plain @click="toggleVersion">
+                    <span data-version-label data-managed-by="vue" v-text="versionLabel"></span>
+                </el-button>
+                <el-button class="w-100" @click="goProfile">个人中心</el-button>
+                <el-button class="w-100 mt-2" type="danger" plain @click="logout">退出登录</el-button>
+            </div>
+        </transition>
+    </div>
+</nav>
+
+<style>
+    #ep-top-navbar-app[v-cloak] { display: none; }
+    .ep-top-navbar {
+        width: 100%;
+        background: #ffffff;
+        border-bottom: 1px solid rgba(15, 33, 80, 0.08);
+        position: sticky;
+        top: 0;
+        z-index: 1100;
+    }
+    .ep-nav {
+        padding: 0 1.5rem;
+        min-height: 68px;
+        display: grid;
+        grid-template-columns: auto 1fr auto;
+        align-items: center;
+        gap: 1.5rem;
+    }
+    .ep-nav-left,
+    .ep-nav-right {
+        display: inline-flex;
+        align-items: center;
+        gap: 1rem;
+    }
+    .ep-nav-middle {
+        display: flex;
+        justify-content: center;
+    }
+    .ep-trigger {
+        border: none;
+        width: 42px;
+        height: 42px;
+        border-radius: 12px;
+        background: rgba(51, 120, 255, 0.12);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        color: #1f315a;
+        transition: background-color 0.2s ease;
+    }
+    .ep-trigger:hover { background: rgba(51, 120, 255, 0.2); }
+    .ep-trigger:focus {
+        outline: none;
+        box-shadow: 0 0 0 3px rgba(51, 120, 255, 0.25);
+    }
+    .ep-brand {
+        font-weight: 600;
+        font-size: 1.05rem;
+        color: #1f315a;
+    }
+    .ep-time-chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 8px 18px;
+        border-radius: 999px;
+        background: #f2f6ff;
+        font-size: 0.88rem;
+        color: #1f315a;
+    }
+    .ep-time-label {
+        color: #6b7280;
+    }
+    .ep-time-value {
+        font-weight: 600;
+        letter-spacing: 0.02em;
+    }
+    .ep-version-btn {
+        align-items: center;
+        font-weight: 500;
+    }
+    .ep-user-trigger {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        cursor: pointer;
+        color: #1f315a;
+        font-weight: 500;
+    }
+    .ep-avatar {
+        width: 38px;
+        height: 38px;
+        border-radius: 50%;
+        background: #e9eef8;
+        overflow: hidden;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+    }
+    .ep-avatar img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+    .ep-user-meta { display: inline-flex; align-items: center; gap: 6px; }
+    .ep-role-badge {
+        font-size: 0.7rem;
+        padding: 0.24em 0.55em;
+        border-radius: 999px;
+    }
+    .ep-slide-enter-active,
+    .ep-slide-leave-active {
+        transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+    .ep-slide-enter-from,
+    .ep-slide-leave-to {
+        opacity: 0;
+        transform: translateY(-6px);
+    }
+    .ep-mobile-panel {
+        padding: 0 1.5rem 1rem;
+        display: flex;
+        flex-direction: column;
+    }
+    @media (max-width: 991px) {
+        .ep-nav { padding: 0 1rem; grid-template-columns: auto 1fr auto; }
+        .ep-brand { font-size: 0.95rem; }
+        .ep-nav-middle { display: none; }
+    }
+</style>
+
+<script>
+(function(){
+    function ensureLayoutStore() {
+        if (window.__LayoutVersionStore) {
+            return window.__LayoutVersionStore;
+        }
+        const STORE_KEY = 'layout-version';
+        const listeners = new Set();
+        let useNew = false;
+        try { useNew = localStorage.getItem(STORE_KEY) === 'new'; } catch (e) { useNew = false; }
+        const notify = () => { listeners.forEach(fn => { try { fn(useNew); } catch (err) { console.error(err); } }); };
+        window.__LayoutVersionStore = {
+            get value() { return useNew; },
+            set(value) {
+                const next = !!value;
+                if (next === useNew) { return; }
+                useNew = next;
+                try { localStorage.setItem(STORE_KEY, useNew ? 'new' : 'legacy'); } catch (e) {}
+                notify();
+            },
+            toggle() { this.set(!useNew); },
+            subscribe(fn) {
+                if (typeof fn !== 'function') { return () => {}; }
+                listeners.add(fn);
+                try { fn(useNew); } catch (e) {}
+                return () => listeners.delete(fn);
+            }
+        };
+        return window.__LayoutVersionStore;
+    }
+
+    function formatBeijingTime(date) {
+        const formatter = new Intl.DateTimeFormat('zh-CN', {
+            timeZone: 'Asia/Shanghai',
+            year: 'numeric',
+            month: '2-digit',
+            day: '2-digit',
+            hour: '2-digit',
+            minute: '2-digit',
+            second: '2-digit',
+            hour12: false
+        });
+        const parts = formatter.formatToParts(date);
+        const map = {};
+        parts.forEach(part => { map[part.type] = part.value; });
+        return `${map.year || '----'}年${map.month || '--'}月${map.day || '--'}日 ${map.hour || '00'}:${map.minute || '00'}:${map.second || '00'}`;
+    }
+
+    function normalizeAvatar(url) {
+        if (!url) { return ''; }
+        if (/^https?:\/\//.test(url)) { return url; }
+        if (url.startsWith('/')) { return url; }
+        return '/static/' + url.replace(/^\/+/, '');
+    }
+
+    document.addEventListener('DOMContentLoaded', function(){
+        const store = ensureLayoutStore();
+        let attempts = 0;
+        const boot = () => {
+            if (!window.Vue || !window.ElementPlus) {
+                if (attempts < 20) {
+                    attempts += 1;
+                    return window.setTimeout(boot, 150);
+                }
+                return;
+            }
+            const el = document.getElementById('ep-top-navbar-app');
+            if (!el || el.__vue_app__) { return; }
+            const role = (el.dataset.role || '').trim();
+            const nickname = el.dataset.nickname || '';
+            const avatarUrl = (el.dataset.avatarUrl || '').trim();
+
+            const { createApp, ref, computed, onMounted, onUnmounted, watch } = Vue;
+
+            const app = createApp({
+                setup() {
+                    const isNewVersion = ref(store.value);
+                    const beijingTime = ref(formatBeijingTime(new Date()));
+                    const mobileMenuVisible = ref(false);
+                    const avatarSrc = ref(normalizeAvatar(avatarUrl));
+
+                    const roleLabel = computed(() => {
+                        if (role === 'super_admin') { return '超级管理员'; }
+                        if (role === 'admin') { return '管理员'; }
+                        if (role) { return '普通用户'; }
+                        return '';
+                    });
+                    const roleBadgeClass = computed(() => {
+                        if (role === 'super_admin') { return 'badge-danger'; }
+                        if (role === 'admin') { return 'badge-primary'; }
+                        if (role) { return 'badge-success'; }
+                        return 'badge-light';
+                    });
+                    const versionLabel = computed(() => isNewVersion.value ? '切换老版本' : '切换新版本');
+
+                    function toggleVersion() {
+                        store.toggle();
+                        mobileMenuVisible.value = false;
+                    }
+
+                    function toggleSidebar() {
+                        try {
+                            window.dispatchEvent(new CustomEvent('ep-sidebar-toggle'));
+                        } catch (e) {}
+                        mobileMenuVisible.value = false;
+                    }
+
+                    function goProfile() { window.location.href = '/user/profile'; }
+                    function logout() {
+                        try {
+                            localStorage.removeItem('weibo_cookie');
+                            localStorage.removeItem('weibo_xsrf_token');
+                        } catch (e) {}
+                        window.location.href = '/user/logout';
+                    }
+                    function handleCommand(cmd) {
+                        if (cmd === 'profile') { goProfile(); return; }
+                        if (cmd === 'logout') { logout(); return; }
+                        if (cmd === 'toggle-version') { toggleVersion(); }
+                    }
+                    function toggleMobileMenu() {
+                        mobileMenuVisible.value = !mobileMenuVisible.value;
+                    }
+
+                    let timer = null;
+                    let unsubscribe = () => {};
+
+                    onMounted(() => {
+                        timer = window.setInterval(() => {
+                            beijingTime.value = formatBeijingTime(new Date());
+                        }, 1000);
+                        unsubscribe = store.subscribe(value => {
+                            isNewVersion.value = value;
+                            mobileMenuVisible.value = false;
+                        });
+                    });
+
+                    onUnmounted(() => {
+                        if (timer) { window.clearInterval(timer); }
+                        if (typeof unsubscribe === 'function') { unsubscribe(); }
+                    });
+
+                    watch(mobileMenuVisible, visible => {
+                        document.body.classList.toggle('ep-mobile-drawer-open', visible);
+                    });
+
+                    return {
+                        nickname,
+                        avatarSrc,
+                        roleLabel,
+                        roleBadgeClass,
+                        versionLabel,
+                        beijingTime,
+                        mobileMenuVisible,
+                        toggleVersion,
+                        toggleSidebar,
+                        toggleMobileMenu,
+                        handleCommand,
+                        goProfile,
+                        logout
+                    };
+                }
+            });
+
+            app.use(ElementPlus);
+            el.__vue_app__ = app.mount('#ep-top-navbar-app');
+        };
+
+        boot();
+    });
+})();
+</script>

@@ -1,0 +1,166 @@
+{% set flash_messages = get_flashed_messages(with_categories=true) %}
+{% if flash_messages %}
+<div id="flash-toast-root"></div>
+<script>
+(function() {
+  const queue = {{ flash_messages|tojson }} || [];
+  if (!queue.length) return;
+
+  const defaults = {
+    success: { title: '操作成功', accent: '#24c77c' },
+    error:   { title: '发生错误', accent: '#ff4d4f' },
+    warning: { title: '提醒',     accent: '#f7b731' },
+    info:    { title: '通知',     accent: '#36a3f7' }
+  };
+
+  const rootId = 'flash-toast-root';
+  let root = document.getElementById(rootId);
+  if (!root) {
+    root = document.createElement('div');
+    root.id = rootId;
+    document.body.appendChild(root);
+  }
+
+  injectStyles();
+
+  queue.forEach(([category, message]) => {
+    const key = (category || 'info').toLowerCase();
+    const config = defaults[key] || defaults.info;
+    const parsed = parseMessage(String(message || ''));
+    renderToast({
+      title: parsed.title || config.title,
+      body: parsed.body,
+      accent: config.accent
+    });
+  });
+
+  function parseMessage(content) {
+    if (!content) return { title: '', body: '' };
+    const splitter = content.includes('||') ? '||' : (content.includes('|') ? '|' : null);
+    if (!splitter) return { title: '', body: content };
+    const [title, body] = content.split(splitter);
+    return {
+      title: (title || '').trim(),
+      body: (body || '').trim()
+    };
+  }
+
+  function renderToast({ title, body, accent }) {
+    const toast = document.createElement('div');
+    toast.className = 'flash-toast-item';
+    toast.innerHTML = `
+      <div class="flash-toast-accent" style="background:${accent}"></div>
+      <div class="flash-toast-content">
+        ${title ? `<div class="flash-toast-title">${escapeHtml(title)}</div>` : ''}
+        ${body ? `<div class="flash-toast-body">${escapeHtml(body)}</div>` : ''}
+      </div>
+      <button class="flash-toast-close" aria-label="close">×</button>
+    `;
+
+    const closer = toast.querySelector('.flash-toast-close');
+    closer.addEventListener('click', () => dismissToast(toast));
+
+    root.appendChild(toast);
+    requestAnimationFrame(() => {
+      toast.classList.add('show');
+    });
+
+    const lifetime = body && body.length > 80 ? 7000 : 4600;
+    const timer = setTimeout(() => dismissToast(toast), lifetime);
+    toast.dataset.timer = timer;
+  }
+
+  function dismissToast(toast) {
+    if (!toast || toast.dataset.closing) return;
+    toast.dataset.closing = '1';
+    const timer = toast.dataset.timer;
+    if (timer) clearTimeout(Number(timer));
+    toast.classList.remove('show');
+    toast.classList.add('hide');
+    setTimeout(() => toast.remove(), 260);
+  }
+
+  function escapeHtml(str) {
+    return (str || '').replace(/[&<>"']/g, s => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    }[s] || s));
+  }
+
+  function injectStyles() {
+    if (document.getElementById('flash-toast-style')) return;
+    const style = document.createElement('style');
+    style.id = 'flash-toast-style';
+    style.textContent = `
+      #${rootId} {
+        position: fixed;
+        top: 48px;
+        left: 50%;
+        transform: translateX(-50%);
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        z-index: 9999;
+        width: min(92vw, 420px);
+        pointer-events: none;
+      }
+      .flash-toast-item {
+        display: grid;
+        grid-template-columns: 6px 1fr auto;
+        background: rgba(17, 24, 39, 0.92);
+        color: #fff;
+        border-radius: 14px;
+        box-shadow: 0 16px 32px rgba(15, 23, 42, 0.28);
+        overflow: hidden;
+        opacity: 0;
+        transform: translateY(-12px) scale(0.98);
+        transition: all 0.24s ease;
+        pointer-events: auto;
+      }
+      .flash-toast-item.show {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+      .flash-toast-item.hide {
+        opacity: 0;
+        transform: translateY(-6px) scale(0.96);
+      }
+      .flash-toast-accent {
+        width: 6px;
+      }
+      .flash-toast-content {
+        padding: 14px 16px;
+      }
+      .flash-toast-title {
+        font-size: 15px;
+        font-weight: 600;
+        margin-bottom: 4px;
+      }
+      .flash-toast-body {
+        font-size: 13px;
+        line-height: 1.6;
+        color: rgba(255,255,255,0.85);
+      }
+      .flash-toast-close {
+        border: none;
+        background: transparent;
+        color: rgba(255,255,255,0.65);
+        cursor: pointer;
+        padding: 0 14px;
+        font-size: 18px;
+        transition: color 0.2s ease;
+      }
+      .flash-toast-close:hover {
+        color: #fff;
+      }
+      @media (max-width: 540px) {
+        #${rootId} {
+          top: 32px;
+          width: min(94vw, 360px);
+        }
+      }
+    `;
+    document.head.appendChild(style);
+  }
+})();
+</script>
+{% endif %}
